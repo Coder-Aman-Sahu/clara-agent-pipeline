@@ -1,0 +1,106 @@
+{
+  "name": "Onboarding → Agent Update Pipeline",
+  "nodes": [
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        -448,
+        -32
+      ],
+      "id": "ae03010c-33ae-47ea-b82d-4f62931baa8d",
+      "name": "Start Onboarding Pipeline"
+    },
+    {
+      "parameters": {
+        "fileSelector": "D:\\clara-agent-pipeline\\inputs\\onboarding_calls\\onboarding1.txt",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.readWriteFile",
+      "typeVersion": 1.1,
+      "position": [
+        -240,
+        -32
+      ],
+      "id": "3e1a2896-40e1-44ea-83f1-b8e73102e6fb",
+      "name": "Read Onboarding Transcript"
+    },
+    {
+      "parameters": {
+        "language": "pythonNative",
+        "pythonCode": "import json\nimport os\n\n# read onboarding transcript\nwith open(\"inputs/onboarding_calls/onboarding1.txt\",\"r\") as f:\n    onboarding = f.read().lower()\n\n# load v1 memo\nwith open(\"outputs/accounts/demo_company/v1/memo.json\") as f:\n    v1 = json.load(f)\n\nv2 = v1.copy()\n\n# update logic from onboarding text\nif \"servicetrade\" in onboarding:\n    v2[\"integration_constraints\"] = [\n        \"never create sprinkler jobs in ServiceTrade\"\n    ]\n\nif \"dispatch\" in onboarding:\n    v2[\"emergency_routing_rules\"] = [\n        \"route emergency calls to dispatch\"\n    ]\n\n# create v2 folder\nos.makedirs(\"outputs/accounts/demo_company/v2\", exist_ok=True)\n\n# save updated memo\nwith open(\"outputs/accounts/demo_company/v2/memo.json\",\"w\") as f:\n    json.dump(v2,f,indent=4)\n\n# create changelog\nwith open(\"outputs/accounts/demo_company/changelog.md\",\"w\") as f:\n    f.write(\"Updated routing rules from onboarding call\")\n\nreturn [{\"json\": v2}]"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -32,
+        -32
+      ],
+      "id": "669e6464-ba56-4333-9f2d-3afd7ff8fd80",
+      "name": "Apply Onboarding Update"
+    },
+    {
+      "parameters": {
+        "language": "pythonNative",
+        "pythonCode": "import json\n\nwith open(\"outputs/accounts/demo_company/v2/memo.json\") as f:\n    memo = json.load(f)\n\nagent = {\n    \"agent_name\": memo[\"company_name\"] + \" Voice Agent\",\n    \"version\": \"v2\",\n    \"voice_style\": \"professional\",\n    \"system_prompt\": f\"\"\"\nYou are a voice assistant for {memo['company_name']}.\n\nBusiness hours flow:\n- greet caller\n- ask reason for call\n- collect name and phone\n- transfer to office\n- fallback if transfer fails\n- close call\n\nAfter hours flow:\n- greet caller\n- confirm emergency\n- collect name, number, address\n- attempt transfer\n- fallback if transfer fails\n- assure follow up\n\"\"\"\n}\n\nwith open(\"outputs/accounts/demo_company/v2/agent_spec.json\",\"w\") as f:\n    json.dump(agent,f,indent=4)\n\nreturn [{\"json\": agent}]"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        176,
+        -32
+      ],
+      "id": "eb32168f-25ce-4cae-bfb0-d56897d15210",
+      "name": "Generate Agent Spec v2"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Start Onboarding Pipeline": {
+      "main": [
+        [
+          {
+            "node": "Read Onboarding Transcript",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read Onboarding Transcript": {
+      "main": [
+        [
+          {
+            "node": "Apply Onboarding Update",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Apply Onboarding Update": {
+      "main": [
+        [
+          {
+            "node": "Generate Agent Spec v2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": false
+  },
+  "versionId": "99bc8e16-221c-47d2-a948-b51d3ec0b131",
+  "meta": {
+    "instanceId": "ff24a7087a8a7993ffb8a3fb6a90ceae86dc4e4255b834df51624998205cc407"
+  },
+  "id": "Unq1jK6seObgbwBj",
+  "tags": []
+}

@@ -1,0 +1,5 @@
+Emergency sprinkler calls must go to dispatch.
+
+Do not create sprinkler jobs in ServiceTrade.
+
+Non emergency inspection requests can wait until business hours.
